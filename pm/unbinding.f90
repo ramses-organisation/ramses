@@ -1427,7 +1427,7 @@ subroutine bordercheck(this_cellpos,clump_nr,xx,neigh_cell_index,ok,np)
   use amr_commons
   use clfind_commons
   implicit none
-  real(dp), dimension(1:np,1:ndim), intent(in)  :: xx               ! positions of neighbour cells
+  real(dp), dimension(1:99,1:ndim), intent(in)  :: xx               ! positions of neighbour cells
   real(dp), dimension(1:ndim),      intent(in)  :: this_cellpos     ! position of test cell whose neighbours
                                                                     ! are to be tested
   integer,  dimension(1:99),        intent(in)  :: neigh_cell_index ! cell index of neighbours
