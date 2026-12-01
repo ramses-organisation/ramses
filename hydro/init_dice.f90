@@ -356,7 +356,7 @@ subroutine init_gas_cic(ind_cell,ind_part,ind_grid_part,x0,ng,np,ilevel)
            endif
         end do
      end do
-     stop
+     call clean_stop
   end if
 
   ! CIC at level ilevel (dd: right cloud boundary; dg: left cloud boundary)
@@ -1205,11 +1205,13 @@ subroutine kill_gas_part(ilevel)
   ! initially present in the gadget1 DICE output
   !--------------------------------------------------------
   integer::igrid,jgrid,ipart,jpart,next_part
-  integer::ig,ip,npart1,npart2,icpu,info
+  integer::ig,ip,npart1,npart2,icpu
   integer,dimension(1:nvector)::ind_grid,ind_part,ind_grid_part
-  logical,dimension(1:nvector)::ok=.true.
   integer::npart_all
   integer,dimension(1:ncpu)::npart_cpu,npart_cpu_all
+#ifndef WITHOUTMPI
+  integer:: info
+#endif
 
   npart_cpu = 0
   npart_all = 0
@@ -1259,8 +1261,8 @@ subroutine kill_gas_part(ilevel)
                  ind_grid_part(ip)=ig
               endif
               if(ip==nvector)then
-                 call remove_list(ind_part,ind_grid_part,ok,ip)
-                 call add_free_cond(ind_part,ok,ip)
+                 call remove_list(ind_part,ind_grid_part,ip)
+                 call add_free(ind_part,ip)
                  ip=0
                  ig=0
               end if
@@ -1274,8 +1276,8 @@ subroutine kill_gas_part(ilevel)
 
      ! End loop over grids
      if(ip>0)then
-        call remove_list(ind_part,ind_grid_part,ok,ip)
-        call add_free_cond(ind_part,ok,ip)
+        call remove_list(ind_part,ind_grid_part,ip)
+        call add_free(ind_part,ip)
      end if
   end do
 
