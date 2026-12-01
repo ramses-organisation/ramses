@@ -20,16 +20,28 @@ Expected results
 ----------------
 
 Outputs are written at six specified expansion factors.
-The clump finder reports 40, 71,
-98, 120, 126 and 170 halos in the log. The `halo_*.txt*` files hold more than
-that - 79, 111, 155, 195, 221 and 260, which is what `halo_number` sums to -
+The clump finder reports 39, 69,
+96, 116, 123 and 164 halos in the log. The `halo_*.txt*` files hold more than
+that - 78, 109, 153, 191, 218 and 254, which is what `halo_number` sums to -
 because they list every main halo above `mass_threshold` without applying the
 relevance cut that the `clump_*.txt*` files use.
 
-The trees contain 663 entries in total: 395 clumps with a direct progenitor, 224
-newly formed, 3 with a progenitor from an older non-adjacent snapshot, and 41
+`saddle_threshold=100` is chosen so that every snapshot has sub-clumps (1, 2, 3,
+4, 4 and 6 of them), because the unbinding only acts on sub-clumps. The log
+reports 94, 43, 206, 175, 502 and 541 unbound particles out of 168, 78, 464,
+362, 842 and 977 candidates.
+
+The trees contain 664 entries in total: 394 clumps with a direct progenitor, 225
+newly formed, 3 with a progenitor from an older non-adjacent snapshot, and 42
 progenitors that merged into a descendant. Six snapshots is the minimum that
 produces the non-adjacent case at all; with three it never occurs.
+
+The plain sums that `check_solution` compares are nearly blind to the
+unbinding: a particle it removes from a sub-clump is handed to that sub-clump's
+halo, which is in the tree too, so the sums of `desc_npart` and `desc_mass` do
+not change. `tree_desc_npart_squared` and `tree_desc_mass_squared` do. A bug in
+the unbinding's closest-border search that roughly halved the unbound particles
+changed them by 3.4%, while only the velocity sums moved otherwise, by 0.1%.
 
 The structural invariants in `plot-mergertree.py` (`tree_bad_*`,
 `tree_reused_progenitor`) must be exactly zero, whatever the task count. They

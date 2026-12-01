@@ -261,6 +261,12 @@ to_check["halo_number"] = np.array([len(halos[n]["mass"]) for n in with_halos],
 for key in ["desc_mass", "desc_npart", "desc_x", "desc_y", "desc_z",
             "desc_vx", "desc_vy", "desc_vz"]:
     to_check["tree_" + key] = np.concatenate([mtree[n][key] for n in with_halos])
+# check_solution compares the sum over all entries, which cannot see the
+# unbinding: a particle it removes from a sub-clump goes to that sub-clump's
+# halo, which is also in the tree, so the sums of desc_npart and desc_mass do
+# not change. The sums of their squares do.
+for key in ["desc_mass", "desc_npart"]:
+    to_check["tree_" + key + "_squared"] = to_check["tree_" + key] ** 2
 for label in ["direct", "new", "non-adjacent", "merged"]:
     to_check["tree_links_" + label.replace("-", "_")] = np.array(census[label],
                                                                 dtype=float)

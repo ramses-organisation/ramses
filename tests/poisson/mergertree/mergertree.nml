@@ -40,7 +40,7 @@ epsilon=1d-4
 &CLUMPFIND_PARAMS
 relevance_threshold=3
 density_threshold=80
-saddle_threshold=200
+saddle_threshold=100
 mass_threshold=10
 ivar_clump=0
 clinfo=.true.
