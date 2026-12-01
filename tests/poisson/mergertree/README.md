@@ -56,12 +56,6 @@ for any halo well below M1 - all of them at these redshifts. That is harmless in
 IEEE arithmetic (the term it feeds goes to zero) but fatal under the
 `-ffpe-trap=overflow` that `DEBUG=1` compiles in.
 
-Even with checks in place for the previous issue, a
-`DEBUG=1` build still cannot run this test, for an unrelated reason: it dies
-with SIGFPE in `bordercheck` at `pm/unbinding.f90:1464`, comparing a position
-against `peak_pos`. That happens with `make_mock_galaxies` on or off, so it is
-in the unbinding rather than the merger tree, and is most likely a NaN left by
-the `-finit-real=nan` that `DEBUG=1` also sets.
 
 
 Note on `-fwhole-program`
