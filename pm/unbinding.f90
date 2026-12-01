@@ -1179,7 +1179,7 @@ subroutine get_closest_border()
   !---------------------------------------------------------------------------
   ! Find closest border to centre of mass. Modified subroutine saddlepoint_search
   !---------------------------------------------------------------------------
-  integer                         ::  ipart,ipeak,ip,jlevel,next_level
+  integer                         ::  ipart,ipeak,ip,jlevel,batch_level
   integer                         ::  local_peak_id,global_peak_id
   integer,dimension(1:nvector)    ::  ind_cell
   logical,dimension(1:npeaks_max) ::  check
@@ -1207,11 +1207,9 @@ subroutine get_closest_border()
   ! Loop over all testcells
   !-------------------------
   ip=0
+  batch_level=0
   do ipart=1,ntest
     jlevel=levp(ipart)  ! level
-    next_level=0        ! level of next particle
-    if(ipart<ntest)next_level=levp(ipart+1)
-
 
     global_peak_id=flag2(icellp(ipart))
     if (global_peak_id/=0) then
@@ -1219,16 +1217,21 @@ subroutine get_closest_border()
       call get_local_peak_id(global_peak_id,local_peak_id)
 
       if(check(local_peak_id)) then ! if testcell is of interest:
+        if(ip>0 .and. jlevel/=batch_level)then ! flush before moving to another level
+          call unbinding_neighborsearch(ind_cell,ip,batch_level)
+          ip=0
+        endif
         ip=ip+1
         ind_cell(ip)=icellp(ipart)
-        if(ip==nvector .or. next_level /= jlevel)then
-          call unbinding_neighborsearch(ind_cell,ip,jlevel)
+        batch_level=jlevel
+        if(ip==nvector)then
+          call unbinding_neighborsearch(ind_cell,ip,batch_level)
           ip=0
         endif
       endif
     endif
   enddo
-  if (ip>0)call unbinding_neighborsearch(ind_cell,ip,jlevel)
+  if (ip>0)call unbinding_neighborsearch(ind_cell,ip,batch_level)
 
   !------------------------
   ! Communicate results
