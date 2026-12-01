@@ -132,10 +132,10 @@ ifeq ($(COMPILER),GNU)
    ifeq ($(MPI),0)
       FFLAGS_BASE += -DWITHOUTMPI
    endif
-   # -flto: link-time optimization (inlining) accross files
-   # -fwhole-program: treat the linked program as a single unit
-   LDFLAGS += -flto -fwhole-program
-   FFLAGS_OPT += -flto -fwhole-program
+   # link-time optimization accross files.
+   # NOTE: -fwhole-program here doesn't work with MPI_IN_PLACE
+   LDFLAGS += -flto
+   FFLAGS_OPT += -flto
    # Flags for coverage calculation (resets optimization flags)
    ifeq ($(GCOV),1)
       FFLAGS_GCOV = -fprofile-arcs -ftest-coverage
