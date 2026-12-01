@@ -181,7 +181,7 @@ Can be set in the `MERGERTREE_PARAMS` block.
 
 ### Visualisation and Postprocessing
 
-`ramses/utils/py/mergertreeplot.py` is a python 2 script to plot the merger trees as found by this code.
+`ramses/utils/py/mergertreeplot.py` is a python script to plot the merger trees as found by this code.
 `ramses/utils/py/mergertree-extract.py` is a python3 script to extract the mass evolution of a
 single clump, a halo with all its subhaloes, or all haloes in the simulation.
 Details on options and usage are at the start of the scripts as a comment, or can be called using
