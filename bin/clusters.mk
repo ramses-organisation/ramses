@@ -21,7 +21,7 @@ endif
 
 #
 ifeq ($(MACHINE),leonardo)
-   MPIF90 = mpiifort
+   MPIF90 = mpiifort -march=native -qopt-zmm-usage=high
 endif
 
 #
@@ -36,7 +36,7 @@ endif
 #
 ifeq ($(MACHINE),marenostrum)
    ifeq ($(COMPILER),INTEL)
-      MPIF90 = mpif90
+      MPIF90 = mpif90 -march=native -qopt-zmm-usage=high
    else ifeq ($(COMPILER),INTELX)
       MPIF90 = mpiifx
    endif
