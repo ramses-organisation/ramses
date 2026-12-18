@@ -903,9 +903,13 @@ SUBROUTINE athena_roe(qleft,qright,fmean,zero_flux)
      eim = eim + a(n) * rem(n,5)
      bym = bym + a(n) * rem(n,6)
      bzm = bzm + a(n) * rem(n,7)
-     etm = eim-0.5*(mxm*mxm+mym*mym+mzm*mzm)/dim-0.5*(bx*bx+bym*bym+bzm*bzm)
-     if(dim.le.zero.or.etm.le.zero)then
+     if(dim.le.zero)then
         llf=.true.
+     else
+        etm = eim-0.5*(mxm*mxm+mym*mym+mzm*mzm)/dim-0.5*(bx*bx+bym*bym+bzm*bzm)
+        if(etm.le.zero)then
+           llf=.true.
+        endif
      endif
   end do
 
@@ -964,6 +968,7 @@ SUBROUTINE athena_roe(qleft,qright,fmean,zero_flux)
   fmean(6) = half * fluxby
   fmean(7) = half * fluxmz
   fmean(8) = half * fluxbz
+  fmean(nvar+1) = zero
 #if NVAR>NHYDRO
   DO n=nhydro+1,nvar
      if(fmean(1)>0)then

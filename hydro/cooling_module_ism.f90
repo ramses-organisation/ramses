@@ -44,6 +44,7 @@ subroutine calc_temp(NN,TT,dt_tot)
   integer  :: iter
   real(dp) :: dt, time, dt_max, vardt
   real(dp) :: TTold, dTemp, eps
+  real(dp), parameter :: eps_fd = 1d-5
   real(dp) :: ref, ref2, varrel
   real(dp) :: dRefdT, alpha_ct
 
@@ -62,8 +63,7 @@ subroutine calc_temp(NN,TT,dt_tot)
 
   alpha_ct = NN*kB/(gamma-1d0)
 
-  ! eps - a small offset of T to find gradient in T
-  eps = 1d-5
+  ! eps_fd is kept constant for finite-difference derivative in T
 
   iter  = 0
   time = 0
@@ -79,14 +79,14 @@ subroutine calc_temp(NN,TT,dt_tot)
      ! Calculate cooling rate
      if (TT < 10035d0) then
         call cooling_low(TT,NN,ref)
-        call cooling_low(TT*(1d0+eps),NN,ref2)
+        call cooling_low(TT*(1d0+eps_fd),NN,ref2)
      else
         call cooling_high(TT,NN,ref)
-        call cooling_high(TT*(1d0+eps),NN,ref2)
+        call cooling_high(TT*(1d0+eps_fd),NN,ref2)
      end if
 
-     ! dT = T*(1+eps)-T = eps*T
-     dRefdT = (ref2-ref)/(TT*eps)
+     ! dT = T*(1+eps_fd)-T = eps_fd*T
+     dRefdT = (ref2-ref)/(TT*eps_fd)
 
      if (iter == 0) then
         if (dRefDT .ne. 0) then
