@@ -2235,6 +2235,9 @@ subroutine allocate_unbinding_arrays()
 
 
 
+  allocate(clmp_mass_exclusive(1:npeaks_max))
+  clmp_mass_exclusive = 0d0
+
   !------------------------
   ! Merger trees
   !------------------------
@@ -2245,9 +2248,6 @@ subroutine allocate_unbinding_arrays()
 
     allocate(most_bound_pid(1:npeaks_max, 1:nmost_bound))
     most_bound_pid = 0
-
-    allocate(clmp_mass_exclusive(1:npeaks_max))
-    clmp_mass_exclusive = 0d0
 
     ! allocate(clmp_vel_exclusive(1:npeaks_max, 1:3))
     ! clmp_vel_exclusive = 0
@@ -2286,6 +2286,9 @@ subroutine deallocate_unbinding_arrays()
   deallocate(clmppart_first)
   deallocate(clmppart_next)
   deallocate(nclmppart)
+  if (.not. make_mergertree .and. allocated(clmp_mass_exclusive)) then
+     deallocate(clmp_mass_exclusive)
+  endif
 
   return
 

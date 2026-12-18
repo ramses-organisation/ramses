@@ -491,6 +491,7 @@ subroutine create_prog_desc_links()
   p2d_links%ntrace = 0
   allocate(p2d_links%next(1:10*npeaks_max))
   p2d_links%next = 0
+  p2d_links%mat_free_ind = 1
 
 
 
@@ -761,6 +762,7 @@ subroutine create_prog_desc_links()
   d2p_links%ntrace = 0
   allocate(d2p_links%next(1:10*npeaks_max))
   d2p_links%next = 0
+  d2p_links%mat_free_ind = 1
 
 
   do iprog = 1, nprogs
@@ -3181,7 +3183,7 @@ subroutine make_galaxies()
     enddo
   endif
 
-#ifndef WHITOUTMPI
+#ifndef WITHOUTMPI
   call boundary_peak_dp(mpeak)
 #endif
 
@@ -3396,6 +3398,7 @@ subroutine make_galaxies()
         do idim=1,ndim
            write(ilun)xp_out(1:nstride,idim)
            write(ilun)vp_out(1:nstride,idim)
+           write(ilun)mp_out(1:nstride,idim)
         end do
         write(ilun)zp_out(1:nstride)
         do idim=1,ndim
@@ -3590,8 +3593,8 @@ contains
         ! Resize posout, velout, zout
         do idim=1,ndim
             tmparr(idim,1:nalloc1)=posout(idim,1:nalloc1)
-        deallocate(posout); allocate(posout(1:3,1:new_nalloc1))
         end do
+        deallocate(posout); allocate(posout(1:3,1:new_nalloc1))
         do idim=1,ndim
             posout(idim,1:nalloc1)=tmparr(idim,1:nalloc1)
         end do
@@ -3692,6 +3695,10 @@ subroutine fill_matrix(mat, key, tar, np, act)
   ! add new first value
   if (mat%cnt(key) == 0) then
     if (act/='inv') then
+      if (mat%mat_free_ind > size(mat%clmp_id)) then
+        write(*,*) 'Error in fill_matrix: prog_desc_mat capacity exceeded'
+        call clean_stop
+      endif
       mat%first(key) = mat%mat_free_ind
       mat%clmp_id(mat%mat_free_ind) = tar
       mat%cnt(key) = mat%cnt(key) + 1
@@ -3735,6 +3742,10 @@ subroutine fill_matrix(mat, key, tar, np, act)
 
   ! if you didn't find anything, add new value
   if (act /= 'inv') then
+    if (mat%mat_free_ind > size(mat%clmp_id)) then
+      write(*,*) 'Error in fill_matrix: prog_desc_mat capacity exceeded'
+      call clean_stop
+    endif
     mat%next(itar) = mat%mat_free_ind
     mat%clmp_id(mat%mat_free_ind) = tar
     mat%cnt(key) = mat%cnt(key) + 1

@@ -402,7 +402,7 @@ subroutine star_formation(ilevel)
                  ! Velocity vector curl
                  curlv     = (curlva+curlvb+curlvc)/dx_loc
                  divv2     = divv**2
-                 curlv2    = curlv**2
+                 curlv2    = (curlva**2+curlvb**2+curlvc**2)/dx_loc**2
                  ! Advect unresolved turbulence if a decay time is defined
                  if(sf_tdiss.gt.0d0) then
                     if(sf_compressive)then
@@ -449,7 +449,7 @@ subroutine star_formation(ilevel)
                           B         = 0.5d0*(uold(ind_cell(i),7)+uold(ind_cell(i),nvar+2))
                           C         = 0.5d0*(uold(ind_cell(i),8)+uold(ind_cell(i),nvar+3))
                           emag      = 0.5d0*(A**2+B**2+C**2)
-                          beta      = uold(ind_cell(i),5)*d/max(emag,smallc**2*smallr)
+                          beta      = (gamma-1.0d0)*uold(ind_cell(i),5)*d/max(emag,smallc**2*smallr)
                           sigs      = log(1.0d0+(b_turb**2)*(sigma2/cs2)*beta/(beta+1.0d0))
                           scrit     = log(((pi**2)/5)*(phi_x**2)*alpha0*(sigma2/cs2)/(1.0d0+1.0d0/beta))
 #else
@@ -479,7 +479,7 @@ subroutine star_formation(ilevel)
                           B         = (uold(ind_cell(i),7)+uold(ind_cell(i),nvar+2))/2
                           C         = (uold(ind_cell(i),8)+uold(ind_cell(i),nvar+3))/2
                           emag      = (A**2+B**2+C**2)/2
-                          beta      = uold(ind_cell(i),5)*d/max(emag,smallc**2*smallr)
+                          beta      = (gamma-1.0d0)*uold(ind_cell(i),5)*d/max(emag,smallc**2*smallr)
                           fbeta     = ((1+0.925d0*beta**(-3.0d0/2.0d0))**(2.0d0/3.0d0))/((1.0d0+1.0d0/beta)**2)
                           sigs      = log(1.0d0+(b_turb**2)*(sigma2/cs2)*beta/(beta+1.0d0))
                           scrit     = log(0.067d0/(theta**2)*alpha0*(sigma2/cs2)*fbeta)

@@ -7,7 +7,7 @@ subroutine init_tracer
     implicit none
     integer, dimension(1:ncpu,1:IRandNumSize)::allseed
     integer(i8b),dimension(1:ncpu)::npart_cpu,npart_all
-    integer(i8b)::indglob, npart_tot
+    integer(i8b)::indglob, npart_tot, npart_loc
 #ifndef WITHOUTMPI
     integer :: info
 #endif
@@ -17,15 +17,16 @@ subroutine init_tracer
         tracer_seed = allseed(myid, 1:IRandNumSize)
     end if
 
+    npart_loc = int(npart, kind=i8b)
 #ifndef WITHOUTMPI
     ! Broadcast the number of particles for the id of the tracers
 #ifdef LONGINT
-    call MPI_ALLREDUCE(npart, npart_tot, 1, MPI_INTEGER8, MPI_SUM, MPI_COMM_WORLD, info)
+    call MPI_ALLREDUCE(npart_loc, npart_tot, 1, MPI_INTEGER8, MPI_SUM, MPI_COMM_WORLD, info)
 #else
     call MPI_ALLREDUCE(npart, npart_tot, 1, MPI_INTEGER, MPI_SUM, MPI_COMM_WORLD, info)
 #endif
 #else
-    npart_tot = npart
+    npart_tot = npart_loc
 #endif
     indglob = npart_tot
 
@@ -479,7 +480,7 @@ subroutine load_tracers_bin_v1(ntot)
        call MPI_BCAST(xx2, nbuffer, MPI_DOUBLE_PRECISION, 0, MPI_COMM_WORLD, info)
        call MPI_BCAST(xx3, nbuffer, MPI_DOUBLE_PRECISION, 0, MPI_COMM_WORLD, info)
        call MPI_BCAST(ii,  nbuffer, MPI_INTEGER         , 0, MPI_COMM_WORLD, info)
-       call MPI_BCAST(ixx, nbuffer, MPI_INTEGER         , 0, MPI_COMM_WORLD, info)
+       call MPI_BCAST(ixx, nbuffer, MPI_INTEGER1        , 0, MPI_COMM_WORLD, info)
 #endif
        tmpxx(1:nbuffer, 1) = xx1(1:nbuffer) * boxlen
        tmpxx(1:nbuffer, 2) = xx2(1:nbuffer) * boxlen
