@@ -586,7 +586,8 @@ subroutine interpolate_and_correct_coarse(ifinelevel)
                   cycle
                end if
                icell_c_amr = nbors_father_cells(i,ind_father)
-               ind_c       = (icell_c_amr-ncoarse)/ngridmax + 1
+               if(icell_c_amr<=ncoarse) cycle
+               ind_c       = (icell_c_amr-ncoarse-1)/ngridmax + 1
                igrid_c_amr = icell_c_amr - ncoarse - (ind_c-1)*ngridmax
                igrid_c_mg  = lookup_mg(igrid_c_amr)
                cpu_c_amr   = cpu_map(father(igrid_c_amr))

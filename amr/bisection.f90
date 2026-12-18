@@ -420,7 +420,7 @@ contains
       nc=2**lev; nxny=nx*ny
       do i=1,nc
          lmost=bisec_hist_bounds(i); rmost=bisec_hist_bounds(i+1)-1       ! note the -1
-         do while(rmost-lmost>0)
+         do while(rmost-lmost>=0)
             ! compute the dir coordinate of center of leftmost cell
             ! corresponding cell id
             icell=bisec_ind_cell(lmost)
@@ -435,7 +435,7 @@ contains
                xc_lmost = scale*(dble(iarray(dir))+0.5d0-dble(icoarse_array(dir))) ! TODO : check
             else
                ! refined cell : extract grid id and subcell id
-               isubcell = ((icell-ncoarse)/ngridmax)+1
+               isubcell = ((icell-ncoarse-1)/ngridmax)+1
                igrid = icell - ncoarse - ngridmax*(isubcell-1)
                ! compute subcell center shift
                iz=(isubcell-1)/4
@@ -504,7 +504,7 @@ contains
             ncell=ncell+1
             flag1(ncell)=ind
             bisec_ind_cell(ncell)=ind
-            cell_level(ncell)=0     ! 0 for coarse levels
+            cell_level(ind)=0     ! 0 for coarse levels
          end if
       end do
       end do
@@ -607,10 +607,10 @@ contains
                ix=((icell-1)-iy*nx-iz*nxny)
 
                iarray = (/ ix, iy, iz /)
-               cell_coord = scale* ( dble(iarray(dir))-0.5d0 ) * dx
+               cell_coord = scale*(dble(iarray(dir))+0.5d0-dble(icoarse_array(dir)))
             else
                ! refined cell : extract grid id and subcell id
-               isubcell = ((icell-ncoarse)/ngridmax)+1
+               isubcell = ((icell-ncoarse-1)/ngridmax)+1
                igrid = icell - ncoarse - ngridmax*(isubcell-1)
                ! compute subcell center shift
                iz=(isubcell-1)/4
@@ -623,7 +623,7 @@ contains
                cell_coord = scale*( xg(igrid,dir) + subcell_c )
             end if
 
-            cell_slot = floor(cell_coord/bisec_res)+1
+            cell_slot = min(max(floor(cell_coord/bisec_res)+1,1),bisec_nres)
 
             ! NOTE : CELL COST FIXED TO 1
             cell_cost = 1

@@ -26,7 +26,7 @@ subroutine init_poisson
   allocate(phi (1:ncell))
   allocate(phi_old (1:ncell))
   allocate(f   (1:ncell,1:3))
-  rho=0; phi=0; f=0
+  rho=0; phi=0; phi_old=0; f=0
   if(cic_levelmax>0)then
      allocate(rho_top(1:ncell))
      rho_top=0
@@ -127,6 +127,7 @@ subroutine init_poisson
               write(*,*)'File poisson.tmp is not compatible'
               write(*,*)'Found   =',numbl2,' for level ',ilevel2
               write(*,*)'Expected=',ncache,' for level ',ilevel
+              call clean_stop
            end if
            if(ncache>0)then
               allocate(ind_grid(1:ncache))
@@ -151,6 +152,7 @@ subroutine init_poisson
                  read(ilun)xx
                  do i=1,ncache
                     phi(ind_grid(i)+iskip)=xx(i)
+                    phi_old(ind_grid(i)+iskip)=xx(i)
                  end do
                  ! Read force
                  do ivar=1,ndim
