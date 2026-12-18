@@ -26,7 +26,10 @@ subroutine thermal_feedback(ilevel)
   logical::file_exist
   integer,parameter::tag=1120
 
-  if(sf_log_properties) then
+  if(numbtot(1,ilevel)==0)return
+  if(verbose)write(*,111)ilevel
+
+  if(sf_log_properties.and.ifout.gt.1) then
      call title(ifout-1,nchar)
      if(IOGROUPSIZEREP>0) then
         call title(((myid-1)/IOGROUPSIZEREP)+1,ncharcpu)
@@ -71,11 +74,17 @@ subroutine thermal_feedback(ilevel)
      else
         open(ilun, file=fileloc, status="old", position="append", action="write", form='formatted')
      endif
+     ! Send the token
+#ifndef WITHOUTMPI
+     if(IOGROUPSIZE>0) then
+        if(mod(myid,IOGROUPSIZE)/=0 .and.(myid.lt.ncpu))then
+           dummy_io=1
+           call MPI_SEND(dummy_io,1,MPI_INTEGER,myid-1+1,tag, &
+                & MPI_COMM_WORLD,info2)
+        end if
+     endif
+#endif
   endif
-
-
-  if(numbtot(1,ilevel)==0)return
-  if(verbose)write(*,111)ilevel
 
   ! Gather star particles only
 
@@ -138,7 +147,7 @@ subroutine thermal_feedback(ilevel)
   end do
   ! End loop over cpus
 
-  if(sf_log_properties) close(ilun)
+  if(sf_log_properties.and.ifout.gt.1) close(ilun)
 
 111 format('   Entering thermal_feedback for level ',I2)
 
@@ -368,7 +377,7 @@ subroutine feedbk(ind_grid,ind_part,ind_grid_part,ng,np,ilevel)
                  ethermal(j)=0d0
               endif
            endif
-           if(sf_log_properties) then
+           if(sf_log_properties.and.ifout.gt.1) then
               write(ilun,'(I10)',advance='no') 1
               write(ilun,'(2I10,E24.12)',advance='no') idp(ind_part(j)),ilevel,mp(ind_part(j))
               do idim=1,ndim

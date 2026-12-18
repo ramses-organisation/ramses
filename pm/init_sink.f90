@@ -16,7 +16,7 @@ subroutine init_sink
   logical::eof,ic_sink, exists_sink_restart=.false.
   character(LEN=80)::filename
   character(LEN=80)::fileloc
-  character(LEN=5)::nchar,ncharcpu
+  character(LEN=5)::nchar
 
   integer::sid,slevel
   real(dp)::sm1,sx1,sx2,sx3,sv1,sv2,sv3,sl1,sl2,sl3
@@ -147,30 +147,17 @@ subroutine init_sink
      call title(nrestart,nchar)
 
      if(IOGROUPSIZEREP>0)then
-        call title(((myid-1)/IOGROUPSIZEREP)+1,ncharcpu)
-        fileloc='output_'//TRIM(nchar)//'/group_'//TRIM(ncharcpu)//'/sink_'//TRIM(nchar)//'.csv'
+        fileloc='output_'//TRIM(nchar)//'/group_00001/sink_'//TRIM(nchar)//'.csv'
      else
         fileloc='output_'//TRIM(nchar)//'/sink_'//TRIM(nchar)//'.csv'
      endif
 
-     ! Wait for the token
-#ifndef WITHOUTMPI
-     if(IOGROUPSIZE>0) then
-        if (mod(myid-1,IOGROUPSIZE)/=0) then
-           call MPI_RECV(dummy_io,1,MPI_INTEGER,myid-1-1,tag,&
-                & MPI_COMM_WORLD,MPI_STATUS_IGNORE,info2)
-        end if
-     endif
-#endif
-
      nsink=0
+     slevel=levelmin
      ! Create an empty sink file if the previous snapshot had no sinks.
+     ! Must happen before the IOGROUPSIZE token chain so MPI_BARRIER does not deadlock.
 #ifndef WITHOUTMPI
-     if(IOGROUPSIZE==0)then
-        create_sink_file = (myid==1)
-     else !(IOGROUPSIZE > 0)
-        create_sink_file = (mod(myid-1,IOGROUPSIZE)==0)
-     endif
+     create_sink_file = (myid==1)
      if(create_sink_file)then
 #endif
         inquire(file=fileloc, exist=exists_sink_restart)
@@ -184,6 +171,16 @@ subroutine init_sink
      endif
      ! Synchronize all CPUs.
      call MPI_BARRIER(MPI_COMM_WORLD,info2)
+#endif
+
+     ! Wait for the token
+#ifndef WITHOUTMPI
+     if(IOGROUPSIZE>0) then
+        if (mod(myid-1,IOGROUPSIZE)/=0) then
+           call MPI_RECV(dummy_io,1,MPI_INTEGER,myid-1-1,tag,&
+                & MPI_COMM_WORLD,MPI_STATUS_IGNORE,info2)
+        end if
+     endif
 #endif
      open(10,file=fileloc,form='formatted')
      eof=.false.
@@ -202,6 +199,10 @@ subroutine init_sink
                            svg1,co,svg2,co,svg3,co, &
                            sm2,co,dmf,co,slevel
         nsink=nsink+1
+        if(nsink>nsinkmax)then
+           if(myid==1)write(*,*)'Error: nsink exceeds nsinkmax (',nsinkmax,')'
+           call clean_stop
+        endif
         idsink(nsink)=sid
         msink(nsink)=sm1
         xsink(nsink,1)=sx1
@@ -296,6 +297,10 @@ subroutine init_sink
      do
         read(10,*,end=103)sm1,sx1,sx2,sx3,sv1,sv2,sv3,sl1,sl2,sl3,sm2,dmf
         nsink=nsink+1
+        if(nsink>nsinkmax)then
+           if(myid==1)write(*,*)'Error: nsink exceeds nsinkmax (',nsinkmax,')'
+           call clean_stop
+        endif
         nindsink=nindsink+1
         idsink(nsink)=nindsink
         msink(nsink)=sm1

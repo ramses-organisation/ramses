@@ -39,7 +39,7 @@ module timer_m
   implicit none
   integer,            parameter         :: mtimer=200                    ! max nr of timers
   real(kind=8),       dimension(mtimer) :: start, time
-  integer                               :: ntimer=0, itimer
+  integer                               :: ntimer=0, itimer=0
   character(len=72), dimension(mtimer)  :: labels
 contains
 !-----------------------------------------------------------------------
@@ -85,18 +85,22 @@ subroutine output_timer(write_file, filename)
   real(kind=8), dimension(ncpu) :: vtime
   integer,      dimension(ncpu) :: all_ntimer
   logical,      dimension(ncpu) :: gprint_timer
-  integer      :: imn, imx, mpi_err, icpu
+  integer      :: imn, imx, mpi_err, icpu, ntimer_min
   logical      :: print_timer
 #endif
   real(kind=8) :: total
   integer      :: i
   logical      :: id_is_one, write_file
-  integer      :: ilun=11
+  integer      :: ilun
   character(LEN=80)::filename, fileloc !Optional for writing timing info
 !-----------------------------------------------------------------------
   id_is_one = myid == 1
   total = 1e-9
-  if (.not. write_file) ilun=6 ! 6 = std output
+  if (write_file) then
+     ilun = 11
+  else
+     ilun = 6 ! 6 = std output
+  endif
   if (id_is_one .and. write_file) then
      fileloc=TRIM(filename) ! Open file for timing info
      open(unit=ilun,file=fileloc,form='formatted')
@@ -142,23 +146,24 @@ subroutine output_timer(write_file, filename)
      endif
      call MPI_SCATTER(gprint_timer,1,MPI_LOGICAL,print_timer,1,MPI_LOGICAL,0,MPI_COMM_WORLD,mpi_err)
      if (print_timer) then
-        write (ilun,*)
-        write (ilun,*) 'Labels of timer on rank==',myid
-        write (ilun,*) '--------------------------------------------------------------------'
+        write (6,*)
+        write (6,*) 'Labels of timer on rank==',myid
+        write (6,*) '--------------------------------------------------------------------'
         do i=1,ntimer
-           write(ilun,'(i3,1x,a)') i, labels(i)
+           write(6,'(i3,1x,a)') i, labels(i)
         enddo
-        write (ilun,*)
+        write (6,*)
      endif
 
      call MPI_BARRIER(MPI_COMM_WORLD,mpi_err)
+     call MPI_ALLREDUCE(ntimer,ntimer_min,1,MPI_INTEGER,MPI_MIN,MPI_COMM_WORLD,mpi_err)
      call MPI_ALLREDUCE(total,gtotal,1,MPI_REAL8,MPI_SUM,MPI_COMM_WORLD,mpi_err)
      gtotal = gtotal / ncpu
 
      if (id_is_one) write (ilun,*) '--------------------------------------------------------------------'
      if (id_is_one) write (ilun,'(/a)') '     minimum       average       maximum' // &
                   '  standard dev        std/av       %   rmn   rmx  TIMER'
-     do i = 1,ntimer
+     do i = 1,ntimer_min
         call MPI_GATHER(real(time(i),kind=8),1,MPI_REAL8,vtime,1,MPI_REAL8,0,MPI_COMM_WORLD,mpi_err)
         if (id_is_one) then
            if (maxval(vtime)/gtotal > 0.001) then
@@ -174,7 +179,7 @@ subroutine output_timer(write_file, filename)
      if (id_is_one) write (ilun,'(f12.3,4x,f6.1,4x,a)') total, 100., 'TOTAL'
   endif
 #endif
-  if (id_is_one) close(ilun)
+  if (id_is_one .and. write_file) close(ilun)
 end subroutine
 !=======================================================================
 subroutine reset_timer

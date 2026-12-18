@@ -22,12 +22,15 @@ module file_module
       integer, value :: mode
       integer, optional :: errno
       logical, optional :: parent
+      logical :: create_parent
       integer :: rc,i
       character(kind=c_char), dimension(len(name)+1) :: c_name
 
+      create_parent = .false.
+      if (present(parent)) create_parent = parent
       if (present(errno)) errno = 0
       do i = 1, len(name)
-        if (present(parent)) then
+        if (create_parent) then
           if (i.gt.1 .and. name(i:i).eq.'/') then
             c_name(i) = c_null_char
             rc = c_mkdir(c_name,mode)

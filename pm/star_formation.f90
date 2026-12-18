@@ -122,6 +122,16 @@ subroutine star_formation(ilevel)
      else
         open(ilun, file=fileloc, status="old", position="append", action="write", form='formatted')
      endif
+     ! Send the token
+#ifndef WITHOUTMPI
+     if(IOGROUPSIZE>0) then
+        if(mod(myid,IOGROUPSIZE)/=0 .and.(myid.lt.ncpu))then
+           dummy_io=1
+           call MPI_SEND(dummy_io,1,MPI_INTEGER,myid-1+1,tag, &
+                & MPI_COMM_WORLD,info2)
+        end if
+     endif
+#endif
   endif
 
   ! Conversion factor from user units to cgs units
@@ -752,7 +762,7 @@ subroutine star_formation(ilevel)
               if(metal)zp(ind_debris(i))=zg+eta_sn*yield*(1-zg)*n*mstar/mdebris
            endif
 
-           if(sf_log_properties) then
+           if(sf_log_properties.and.ifout.gt.1) then
               write(ilun,'(I10)',advance='no') 0
               write(ilun,'(2I10,E24.12)',advance='no') idp(ind_part(i)),ilevel,mp(ind_part(i))
               do idim=1,ndim
@@ -844,7 +854,7 @@ subroutine star_formation(ilevel)
      end do
   end do
 
-  if(sf_log_properties) close(ilun)
+  if(sf_log_properties.and.ifout.gt.1) close(ilun)
 
 end subroutine star_formation
 #endif
