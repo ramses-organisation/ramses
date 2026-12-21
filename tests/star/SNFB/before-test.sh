@@ -1,8 +1,8 @@
-. ../../get_lfs_file.sh
+. ../../data/get_lfs_file.sh
 
 if [ ! -d "cosmo_128" ]; then
     echo "cosmo_128 directory does not exist"
-    ARCHIVE=$(get_lfs_file cosmo_128.zip https://ramses.cnrs.fr/wp-content/uploads/2025/01/cosmo_128.zip) || exit 1
+    ARCHIVE=$(get_lfs_file ../../data/cosmo_128.zip https://ramses.cnrs.fr/wp-content/uploads/2025/01/cosmo_128.zip) || exit 1
     unzip "${ARCHIVE}"
     echo "cosmo_128 directory extracted"
 else

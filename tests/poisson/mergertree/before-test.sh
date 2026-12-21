@@ -1,4 +1,4 @@
-. ../../get_lfs_file.sh
+. ../../data/get_lfs_file.sh
 
 if [ -d "cosmo_64" ]; then
     echo "cosmo_64 directory already exists."
@@ -7,8 +7,7 @@ else
     ICDIR="../cosmo/cosmo_128"
     if [ ! -d "${ICDIR}" ]; then
         echo "cosmo_128 directory does not exist"
-        # The archive is stored with Git LFS in the star/SNFB test
-        ARCHIVE=$(get_lfs_file ../../star/SNFB/cosmo_128.zip https://ramses.cnrs.fr/wp-content/uploads/2025/01/cosmo_128.zip) || exit 1
+        ARCHIVE=$(get_lfs_file ../../data/cosmo_128.zip https://ramses.cnrs.fr/wp-content/uploads/2025/01/cosmo_128.zip) || exit 1
         unzip "${ARCHIVE}"
         ICDIR="cosmo_128"
         echo "cosmo_128 directory extracted"
