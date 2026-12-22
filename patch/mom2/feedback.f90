@@ -601,14 +601,13 @@ subroutine feedbk(ind_grid,ind_part,ind_grid_part,ng,np,ilevel)
 
   ! Update hydro variables due to feedback
 
-  ! A fractional refinement cut on a free passive scalar denotes the zoom mask.
+  ! Preserve the local fraction when ivar_refine selects a free passive scalar.
   ! Skip fields with their own source terms, including metals and RT ions.
   first_passive=ichem
 #ifdef RT
   first_passive=first_passive+NIONS
 #endif
-  refine_fraction=ivar_refine>=first_passive.and.ivar_refine<=nvar.and. &
-       var_cut_refine>=0.0d0.and.var_cut_refine<1.0d0
+  refine_fraction=ivar_refine>=first_passive.and.ivar_refine<=nvar
 
   ! Loop on particles
   do j=1,np
