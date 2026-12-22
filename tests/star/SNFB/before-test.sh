@@ -1,10 +1,10 @@
-if [ ! -d "cosmo_128" ]; then
-    echo "cosmo_128 directory does not exist, dowloading it..."
-    wget --timeout=10 --tries=3 --no-check-certificate https://ramses.cnrs.fr/wp-content/uploads/2025/01/cosmo_128.zip
-    unzip cosmo_128.zip
-    rm cosmo_128.zip
+. ../../data/get_lfs_file.sh
 
-    echo "cosmo_128 directory downloaded."
+if [ ! -d "cosmo_128" ]; then
+    echo "cosmo_128 directory does not exist"
+    ARCHIVE=$(get_lfs_file ../../data/cosmo_128.zip https://ramses.cnrs.fr/wp-content/uploads/2025/01/cosmo_128.zip) || exit 1
+    unzip "${ARCHIVE}"
+    echo "cosmo_128 directory extracted"
 else
     echo "cosmo_128 directory already exists."
 fi
