@@ -5,7 +5,6 @@ subroutine cooling_fine(ilevel)
 #ifdef grackle
   use grackle_parameters
 #endif
-  use mpi_mod
   implicit none
   integer::ilevel
   !-------------------------------------------------------------------
@@ -64,11 +63,7 @@ subroutine coolfine1(ind_grid,ngrid,ilevel)
        ,rt_pressBoost,iIRtrapVar,kappaSc,kappaAbs,is_kIR_T,rt_vc
   use constants, only: a_r, Myr2sec
 #endif
-  use mpi_mod
   implicit none
-#if defined(grackle) && !defined(WITHOUTMPI)
-  integer::info
-#endif
   integer::ilevel,ngrid
   integer,dimension(1:nvector)::ind_grid
   !-------------------------------------------------------------------
@@ -250,7 +245,7 @@ subroutine coolfine1(ind_grid,ngrid,ilevel)
            rtuold(il,iNp) = max(rtuold(il,iNp),smallnp)
            ! Reduce the flux to c*Np if necessary:
            fred = sqrt(sum(rtuold(il,iNp+1:iNp+ndim)**2)) &
-                / rtuold(il,iNp)*rt_c(ilevel)
+                / (rtuold(il,iNp)*rt_c(ilevel))
            if(fred .gt. 1.d0) &
                 rtuold(il,iNp+1:iNp+ndim) = rtuold(il,iNp+1:iNp+ndim)/fred
         enddo
@@ -457,11 +452,7 @@ subroutine coolfine1(ind_grid,ngrid,ilevel)
         iresult = solve_chemistry(my_grackle_units, my_grackle_fields, %VAL(dtnew(ilevel)))
         if(iresult.eq.0)then
             write(*,*) 'Grackle: error in solve_chemistry'
-#ifndef WITHOUTMPI
-            call MPI_ABORT(MPI_COMM_WORLD,1,info)
-#else
-            stop
-#endif
+            call clean_stop
         endif
 
         do i = 1, nleaf
@@ -623,7 +614,7 @@ subroutine coolfine1(ind_grid,ngrid,ilevel)
      if(rt_isIRtrap) then
         if(nener .le. 0) then
            print*,'Trying to store E_trapped pressure, but NERAD too small!!'
-           STOP
+           call clean_stop
         endif
         iNp=iGroups(iIR)
         unit_tau = 1.5d0 * dx_loc * scale_d * scale_l
@@ -663,7 +654,7 @@ subroutine coolfine1(ind_grid,ngrid,ilevel)
 
            ! Reduce the flux to c*Np if necessary:
            fred = sqrt(sum(rtuold(il,iNp+1:iNp+ndim)**2)) &
-                / rtuold(il,iNp)*rt_c(ilevel)
+                / (rtuold(il,iNp)*rt_c(ilevel))
            if(fred .gt. 1.d0) &
                 rtuold(il,iNp+1:iNp+ndim) = rtuold(il,iNp+1:iNp+ndim)/fred
         end do ! i=1,nleaf
@@ -676,7 +667,70 @@ subroutine coolfine1(ind_grid,ngrid,ilevel)
   ! End loop over cells
 
 end subroutine coolfine1
+!#####################################################################
+!#####################################################################
+!#####################################################################
+!#####################################################################
+subroutine cmp_energy_components(ind_cell,ncell,rho,ekin,erad,emag)
+  use amr_commons
+  use hydro_commons
+  implicit none
+  integer,intent(in)::ncell
+  integer,dimension(1:nvector),intent(in)::ind_cell
+  real(dp),dimension(1:nvector),intent(in)::rho      !density
+  real(dp),dimension(1:nvector),intent(out)::ekin,erad,emag
+  !-------------------------------------------------------------------
+  ! Gather the non-thermal energy components:
+  !   ekin: kinetic
+  !   erad: non-thermal,radiative
+  !   emag: magnetic
+  ! With these, the thermal energy can be calculated as
+  !   etherm = uold(:,neul) - ekin - erad - emag
+  !-------------------------------------------------------------------
+  integer::i,idim
+#if NENER>0
+  integer::irad
+#endif
 
+  ekin=0d0
+  erad=0d0
+  emag=0d0
+
+  ! Kinetic energy
+  do i=1,ncell
+     ekin(i)=uold(ind_cell(i),2)**2
+#if NDIM > 1 || SOLVERmhd
+     ekin(i)=ekin(i)+uold(ind_cell(i),3)**2
+#endif
+#if NDIM > 2 || SOLVERmhd
+     ekin(i)=ekin(i)+uold(ind_cell(i),4)**2
+#endif
+     ekin(i)=0.5d0 * ekin(i)/rho(i)
+  end do
+
+  ! Non-thermal energy
+#if NENER>0
+  do irad=0,nener-1
+     do i=1,ncell
+        erad(i)=erad(i)+uold(ind_cell(i),inener+irad)
+     end do
+  end do
+#endif
+
+  ! Magnetic energy
+#ifdef SOLVERmhd
+  do idim=1,3
+     do i=1,ncell
+        emag(i)=emag(i)+0.125d0*(uold(ind_cell(i),idim+neul)+uold(ind_cell(i),idim+nvar))**2
+     end do
+  end do
+#endif
+
+end subroutine cmp_energy_components
+!###########################################################
+!###########################################################
+!###########################################################
+!###########################################################
 #ifdef RT
 !************************************************************************
 subroutine cmp_Eddington_tensor(Npc,Fp,T_Edd)

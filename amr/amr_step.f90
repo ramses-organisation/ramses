@@ -121,9 +121,9 @@ recursive subroutine amr_step(ilevel,icount)
                                call timer('sinks','start')
   if(sink)call update_cloud(ilevel)
 #endif
-  !-----------------
-  ! Particle leakage
-  !-----------------
+  !--------------------------------------------------------------------
+  ! Particle leakage: attach particles to correct grid after they moved
+  !--------------------------------------------------------------------
                                call timer('particles','start')
   if(pic)call make_tree_fine(ilevel)
 
@@ -221,14 +221,14 @@ recursive subroutine amr_step(ilevel,icount)
      call rho_fine(ilevel,icount)
   endif
 
-  !-------------------------------------------
-  ! Sort particles between ilevel and ilevel+1
-  !-------------------------------------------
+  !------------------------------------------------------------------
+  ! Sort particles between ilevel and ilevel+1, and between MPI ranks
+  !------------------------------------------------------------------
   if(pic)then
-     ! Remove particles to finer levels
+     ! Hand particles in refined regions down to ilevel+1.
                                call timer('particles','start')
      call kill_tree_fine(ilevel)
-     ! Update boundary conditions for remaining particles
+     ! Communicate particles between domains
      call virtual_tree_fine(ilevel)
   end if
 
@@ -302,7 +302,7 @@ recursive subroutine amr_step(ilevel,icount)
 #if USE_TURB==1
   ! Compute turbulent forcing
                                call timer('turb','start')
-  if (turb .and. turb_type/=3) then
+  if (driven_turb) then
      ! Calculate turbulent acceleration on each cell in this level
      call calc_turb_forcing(ilevel)
   end if
@@ -359,6 +359,13 @@ recursive subroutine amr_step(ilevel,icount)
                                call timer('feedback','start')
   if(hydro.and.star.and.eta_sn>0)call thermal_feedback(ilevel)
 #endif
+  ! Dynamical friction from stars and DM onto sink particles
+#if NDIM==3
+  if(sink.and.drag_part)then
+                               call timer('sinks','start')
+     call get_drag_part(ilevel)
+  end if
+#endif
 
   ! Density threshold or Bondi accretion onto sink particle
 #if NDIM==3
@@ -410,6 +417,11 @@ recursive subroutine amr_step(ilevel,icount)
         call add_pdv_source_terms(ilevel)
      endif
 
+     ! Add viscous source terms to unew
+     if(add_viscosity)then
+        call add_viscous_stress_terms(ilevel)
+     endif
+
      ! Set uold equal to unew
                                call timer('hydro - set uold','start')
      call set_uold(ilevel)
@@ -422,7 +434,7 @@ recursive subroutine amr_step(ilevel,icount)
 #if USE_TURB==1
      ! Compute turbulent forcing
                                call timer('turb','start')
-     if (turb .AND. turb_type/=3) then
+     if (driven_turb) then
         ! Euler step, adding turbulent acceleration
         call synchro_hydro_fine(ilevel,dtnew(ilevel),2)
      end if
@@ -465,9 +477,9 @@ recursive subroutine amr_step(ilevel,icount)
   endif
 #endif
 
-  !---------------
-  ! Move particles
-  !---------------
+  !---------------------------------------------------------------------
+  ! Move particles (update position and velocity), see also synchro_fine
+  !---------------------------------------------------------------------
   if(pic)then
                                call timer('particles','start')
      if(static_dm.or.static_stars)then
@@ -497,6 +509,14 @@ recursive subroutine amr_step(ilevel,icount)
      if(strict_equilibrium>0)call make_virtual_fine_dp(p_eq(1),ilevel)
      if(simple_boundary)call make_boundary_hydro(ilevel)
   endif
+#ifdef RT
+  if(rt)then
+     do ivar=1,nrtvar
+        call make_virtual_fine_dp(rtuold(1,ivar),ilevel)
+     end do
+     if(simple_boundary)call rt_make_boundary_hydro(ilevel)
+  endif
+#endif
 
 #ifdef SOLVERmhd
   ! Magnetic diffusion step
@@ -514,9 +534,9 @@ recursive subroutine amr_step(ilevel,icount)
                                call timer('flag','start')
   if(.not.static.or.(nstep_coarse_old.eq.nstep_coarse.and.restart_remap)) call flag_fine(ilevel,icount)
 
-  !----------------------------
-  ! Merge finer level particles
-  !----------------------------
+  !-------------------------------------------------
+  ! Take all particle from ilevel+1 back into ilevel
+  !-------------------------------------------------
                                call timer('particles','start')
   if(pic)call merge_tree_fine(ilevel)
 
@@ -559,7 +579,7 @@ recursive subroutine amr_step(ilevel,icount)
   end if
 
   ! Reset move flag flag
-  if(MC_tracer) then
+  if(MC_tracer .and. .not. ito_tracer) then
                                 call timer('tracer','start')
      ! Decrease the move flag by 1
      call reset_tracer_move_flag(ilevel)
@@ -582,7 +602,6 @@ subroutine rt_step(ilevel)
   use rt_hydro_commons
   use UV_module
   use SED_module,     only: star_RT_feedback
-  use mpi_mod
   implicit none
   integer, intent(in) :: ilevel
 

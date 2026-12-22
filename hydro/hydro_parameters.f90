@@ -4,7 +4,6 @@ module hydro_parameters
   use grackle_parameters
 #endif
   use amr_parameters
-  use collapse_parameters
 
   ! Number of independant variables
 
@@ -112,6 +111,12 @@ module hydro_parameters
   real(dp),dimension(1:NVAR-NHYDRO-NENER)::err_grad_var=-1
 #endif
   real(dp),dimension(1:MAXLEVEL)::jeans_refine=-1
+  logical::collapse_jeans_refine=.false.         ! Use modified Jeans refine with prescribed thermodynamics of protostellar collapse
+  real(dp)::collapse_jeans_Tfloor=10.0d0         ! Floor temperature (K) for the collapse_jeans_refine criterion
+  real(dp)::collapse_jeans_rho_low=1.0d-8        ! Density (g/cc) below which collapse_jeans_refine uses Tfloor,
+                                                 ! typically at 2nd core formation
+  real(dp)::collapse_jeans_rho_high=1.0d-5       ! Density (g/cc) above which collapse_jeans_refine uses the actual gas T,
+                                                 ! typically at protostar formation
 
   ! Initial conditions hydro variables
   real(dp),dimension(1:MAXREGION)::d_region=0
@@ -174,5 +179,11 @@ module hydro_parameters
   integer::ivirial2=imetal
   integer::ixion=imetal
   integer::ichem=imetal
+
+  ! Artificial viscosity
+  logical :: add_viscosity = .false.
+  character(LEN=20)::viscosity_kind='constant_uniform' ! 'constant_uniform'
+  real(dp) :: nu_viscosity_shear = 0.001d0 ! Shear viscosity coefficient for constant uniform viscosity
+  real(dp) :: nu_viscosity_bulk = 0.0d0 ! Bulk viscosity coefficient for constant uniform viscosity
 
 end module hydro_parameters

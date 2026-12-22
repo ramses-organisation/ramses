@@ -160,6 +160,10 @@ subroutine dump_all
      if(myid==1.and.print_when_io) write(*,*)'Start backup poisson'
      filename=TRIM(filedir)//'grav_'//TRIM(nchar)//'.out'
      call backup_poisson(filename)
+     if(myid==1)then
+        filename=TRIM(filedir)//'safe_mode_'//TRIM(nchar)//'.txt'
+        call backup_safe_mode(filename)
+     end if
 #ifndef WITHOUTMPI
      if(synchro_when_io) call MPI_BARRIER(MPI_COMM_WORLD,info)
 #endif
@@ -189,7 +193,7 @@ subroutine dump_all
   end if
 
 #if USE_TURB==1
-     if (turb) then
+     if (driven_turb) then
         if(myid==1.and.print_when_io) write(*,*)'Start backup turb'
         if (myid==1) call write_turb_fields(filedir)
 #ifndef WITHOUTMPI
@@ -417,7 +421,6 @@ subroutine output_info(filename)
   use amr_commons
   use hydro_commons
   use pm_commons
-  use mpi_mod
   implicit none
   character(LEN=80)::filename
 
@@ -445,11 +448,7 @@ subroutine output_info(filename)
   open(unit=ilun,file=fileloc,form='formatted',iostat=ierr)
   if(ierr .ne. 0)then
      write(*,*) 'Error - Could not write ',fileloc
-#ifndef WITHOUTMPI
-     call MPI_ABORT(MPI_COMM_WORLD,1,ierr)
-#else
-     stop
-#endif
+     call clean_stop
   endif
 
   ! Write run parameters
@@ -705,11 +704,7 @@ subroutine create_output_dirs(filedir)
       call mkdir(TRIM(filedir),mode,ierr)
       if(ierr.ne.0 .and. ierr.ne.127)then
         write(*,*) 'Error - Could not create ',TRIM(filedir),' error code=',ierr
-#ifndef WITHOUTMPI
-        call MPI_ABORT(MPI_COMM_WORLD,1,info)
-#else
-        stop
-#endif
+        call clean_stop
       endif
 #endif
     endif
