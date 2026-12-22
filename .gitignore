@@ -35,3 +35,7 @@ tests/coverage_*/*
 *.log
 # IDEs files
 .vscode
+
+# Archives downloaded by tests when Git LFS is not available
+tests/**/*.download
+tests/**/*.download.part
