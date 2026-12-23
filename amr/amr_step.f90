@@ -136,15 +136,13 @@ recursive subroutine amr_step(ilevel,icount)
      output_now_all = output_now
 #else
      ! check if any of the processes received a signal for output
-     call MPI_BARRIER(MPI_COMM_WORLD,mpi_err)
      call MPI_ALLREDUCE(output_now,output_now_all,1,MPI_LOGICAL,MPI_LOR,MPI_COMM_WORLD,mpi_err)
 #endif
-     if(foutput>0)then
-     if(mod(nstep_coarse,foutput)==0 .or. &
+     if((foutput>0 .and. (mod(nstep_coarse,max(foutput,1))==0 .or. &
         aexp>=aout(iout) - merge(eps_a,0.0d0,exact_output_time) .or. &
         t>=tout(iout) - merge(eps_t,0.0d0,exact_output_time) .or. &
         aexp>=aout_next .or. &
-        t>=tout_next .or. &
+        t>=tout_next)) .or. &
         output_now_all.EQV..true.) then
                                call timer('io','start')
         if(.not.ok_defrag)then
@@ -164,11 +162,10 @@ recursive subroutine amr_step(ilevel,icount)
           output_now=.false.
           if (finish_run) then
             ! trick to stop the code after walltime triggered output
-            tout(iout)=t
-            aout(iout)=aexp
+            tout(noutput)=t
+            aout(noutput)=aexp
           endif
         endif
-     endif
      endif
 
      ! Dump lightcone

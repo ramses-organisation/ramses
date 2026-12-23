@@ -701,13 +701,29 @@ subroutine create_output_dirs(filedir)
       ierr=1
 !      call system(filecmd,ierr)
 !      call EXECUTE_COMMAND_LINE(filecmd,exitstat=ierr,wait=.true.)
-      call mkdir(TRIM(filedir),mode,ierr)
+      call mkdir(TRIM(filedir),mode,ierr,parent=.true.)
       if(ierr.ne.0 .and. ierr.ne.127)then
         write(*,*) 'Error - Could not create ',TRIM(filedir),' error code=',ierr
         call clean_stop
       endif
 #endif
     endif
+#ifndef WITHOUTMPI
+    if (IOGROUPSIZEREP>0) then
+      call MPI_BARRIER(MPI_COMM_WORLD,info)
+      if (myid>1 .and. mod(myid-1,IOGROUPSIZEREP)==0) then
+#ifdef NOSYSTEM
+        call PXFMKDIR(TRIM(filedir),LEN(TRIM(filedir)),O'755',info_sys)
+#else
+        call mkdir(TRIM(filedir),mode,ierr,parent=.true.)
+        if(ierr.ne.0 .and. ierr.ne.127)then
+          write(*,*) 'Error - Could not create ',TRIM(filedir),' error code=',ierr
+          call clean_stop
+        endif
+#endif
+      endif
+    endif
+#endif
   endif
 
 
