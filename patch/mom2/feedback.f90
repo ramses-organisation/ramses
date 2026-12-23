@@ -183,6 +183,9 @@ subroutine feedbk(ind_grid,ind_part,ind_grid_part,ng,np,ilevel)
   real(dp)::t0,ESN,mejecta,zloss,e,uvar
   real(dp)::msne_min,mstar_max,FRAC_NT
   real(dp)::pressure,gas_density,metallicity
+  integer::first_passive
+  logical::refine_fraction
+  real(dp)::zoom_fraction
   real(dp)::p_SN,p_SN_z_exp,p_SN_n_exp,r_c,r_c_z_exp,r_c_n_exp
   real(dp)::M_SINGLE_SN,mpart_ini,cs_H2_2,p_boost,r_cool
   real(dp)::dx,dx_loc,scale,birth_time,current_time,t_sn_cont,avg_n,n_dot
@@ -598,6 +601,14 @@ subroutine feedbk(ind_grid,ind_part,ind_grid_part,ng,np,ilevel)
 
   ! Update hydro variables due to feedback
 
+  ! Preserve the local fraction when ivar_refine selects a free passive scalar.
+  ! Skip fields with their own source terms, including metals and RT ions.
+  first_passive=ichem
+#ifdef RT
+  first_passive=first_passive+NIONS
+#endif
+  refine_fraction=ivar_refine>=first_passive.and.ivar_refine<=nvar
+
   ! Loop on particles
   do j=1,np
 
@@ -607,6 +618,12 @@ subroutine feedbk(ind_grid,ind_part,ind_grid_part,ng,np,ilevel)
           &            +vp(ind_part(j),3)**2)
 
      ! Update hydro variable in NGP cell
+     if(refine_fraction.and.mloss(j)>0.0d0)then
+        ! Use the receiving gas fraction before feedback. On virtual cells
+        ! unew only accumulates increments, so read the gas state from uold.
+        zoom_fraction=uold(indp(j),ivar_refine)/max(uold(indp(j),1),smallr)
+        unew(indp(j),ivar_refine)=unew(indp(j),ivar_refine)+mloss(j)*zoom_fraction
+     end if
      unew(indp(j),1)=unew(indp(j),1)+mloss(j)
      unew(indp(j),2)=unew(indp(j),2)+mloss(j)*vp(ind_part(j),1)
      unew(indp(j),3)=unew(indp(j),3)+mloss(j)*vp(ind_part(j),2)

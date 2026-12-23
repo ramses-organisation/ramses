@@ -1,15 +1,16 @@
+. ../../data/get_lfs_file.sh
+
 if [ -d "cosmo_64" ]; then
     echo "cosmo_64 directory already exists."
 else
     # Reuse the 128^3 ICs from cosmo test if present
     ICDIR="../cosmo/cosmo_128"
     if [ ! -d "${ICDIR}" ]; then
-        echo "cosmo_128 directory does not exist, downloading it..."
-        wget --timeout=10 --tries=3 --no-check-certificate https://ramses.cnrs.fr/wp-content/uploads/2025/01/cosmo_128.zip
-        unzip cosmo_128.zip
-        rm cosmo_128.zip
+        echo "cosmo_128 directory does not exist"
+        ARCHIVE=$(get_lfs_file ../../data/cosmo_128.zip https://ramses.cnrs.fr/wp-content/uploads/2025/01/cosmo_128.zip) || exit 1
+        unzip "${ARCHIVE}"
         ICDIR="cosmo_128"
-        echo "cosmo_128 directory downloaded."
+        echo "cosmo_128 directory extracted"
     fi
 
     # Degrade to level 6
