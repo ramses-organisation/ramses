@@ -635,7 +635,11 @@ subroutine getnborgrids_check(igrid,igridn,ngrid)
   ! Store neighboring grids
   do j=1,twondim
      do i=1,ngrid
-        if (nbor(igrid(i),j)>0)igridn(i,j)=son(nbor(igrid(i),j))
+        if (nbor(igrid(i),j)>0)then
+           igridn(i,j)=son(nbor(igrid(i),j))
+        else
+           igridn(i,j)=0
+        end if
      end do
   end do
 

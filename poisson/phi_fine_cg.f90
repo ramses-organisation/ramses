@@ -109,6 +109,13 @@ subroutine phi_fine_cg(ilevel,icount)
      r2=r2_all
 #endif
 
+     ! Compute error
+     if(r2==0.0d0)then
+        error=0.0d0
+        if(iter==1)error_ini=0.0d0
+        exit
+     end if
+
      !====================================
      ! Compute beta factor
      !====================================
@@ -158,6 +165,7 @@ subroutine phi_fine_cg(ilevel,icount)
      !====================================
      ! Compute alpha factor
      !====================================
+     if(pAp==0.0d0)exit
      alpha_cg = r2/pAp
 
      !====================================
@@ -175,12 +183,12 @@ subroutine phi_fine_cg(ilevel,icount)
      ! Compute error
      error=DSQRT(r2/dble(twotondim*numbtot(1,ilevel)))
      if(iter==1)error_ini=error
-     if(verbose)write(*,112)iter,error/rhs_norm,error/error_ini
+     if(verbose)write(*,112)iter,error/max(rhs_norm,1d-30),error/max(error_ini,1d-30)
 
   end do
   ! End main iteration loop
 
-  if(myid==1)write(*,115)ilevel,iter,error/rhs_norm,error/error_ini
+  if(myid==1)write(*,115)ilevel,iter,error/max(rhs_norm,1d-30),error/max(error_ini,1d-30)
   if(iter >= itermax)then
      if(myid==1)write(*,*)'Poisson failed to converge...'
   end if
@@ -254,10 +262,15 @@ subroutine cmp_residual_cg(ilevel,icount)
      end do
 
      ! Interpolate potential from upper level
-     do idim=1,ndim
-        call interpol_phi(ind_left (1,idim),phi_left (1,1,idim),ngrid,ilevel,icount)
-        call interpol_phi(ind_right(1,idim),phi_right(1,1,idim),ngrid,ilevel,icount)
-     end do
+     if(ilevel>levelmin)then
+        do idim=1,ndim
+           call interpol_phi(ind_left (1,idim),phi_left (1,1,idim),ngrid,ilevel,icount)
+           call interpol_phi(ind_right(1,idim),phi_right(1,1,idim),ngrid,ilevel,icount)
+        end do
+     else
+        phi_left=0.0d0
+        phi_right=0.0d0
+     end if
 
      ! Loop over cells
      do ind=1,twotondim

@@ -75,7 +75,7 @@ subroutine multigrid_fine(ilevel,icount)
    ! @ finer level
    active_local%igrid => active(ilevel)%igrid
    active_local%ngrid = active(ilevel)%ngrid
-   call build_parent_comms_mg(active_local, ilevel)
+   if(ilevel>1) call build_parent_comms_mg(active_local, ilevel)
    ! @ coarser levels
    do ifine=(ilevel-1),2,-1
       active_local%ngrid = active_mg(myid,ifine)%ngrid
@@ -223,20 +223,20 @@ subroutine multigrid_fine(ilevel,icount)
 #endif
       end if
 
-      ! First clear the rhs in coarser reception comms
-      do icpu=1,ncpu
-         if(active_mg(icpu,ilevel-1)%ngrid==0) cycle
-#ifdef LIGHT_MPI_COMM
-         active_mg(icpu,ilevel-1)%pcomm%u(:,2)=0.0d0
-#else
-         active_mg(icpu,ilevel-1)%u(:,2)=0.0d0
-#endif
-      end do
-      ! Restrict and do reverse-comm
-      call restrict_residual_fine_reverse(ilevel)
-      call make_reverse_mg_dp(2,ilevel-1) ! communicate rhs
-
       if(ilevel>1) then
+         ! First clear the rhs in coarser reception comms
+         do icpu=1,ncpu
+            if(active_mg(icpu,ilevel-1)%ngrid==0) cycle
+#ifdef LIGHT_MPI_COMM
+            active_mg(icpu,ilevel-1)%pcomm%u(:,2)=0.0d0
+#else
+            active_mg(icpu,ilevel-1)%u(:,2)=0.0d0
+#endif
+         end do
+         ! Restrict and do reverse-comm
+         call restrict_residual_fine_reverse(ilevel)
+         call make_reverse_mg_dp(2,ilevel-1) ! communicate rhs
+
          ! Reset correction at upper level before solve
          do icpu=1,ncpu
             if(active_mg(icpu,ilevel-1)%ngrid==0) cycle
@@ -274,7 +274,11 @@ subroutine multigrid_fine(ilevel,icount)
 #endif
 
       last_err = err
-      err = sqrt(res_norm2/(i_res_norm2+1d-20*rho_tot**2))
+      if(i_res_norm2+1d-20*rho_tot**2 > 0.0d0) then
+         err = sqrt(res_norm2/(i_res_norm2+1d-20*rho_tot**2))
+      else
+         err = 0.0d0
+      end if
 
       ! Verbosity
       if(verbose) print '(A,I5,A,1pE10.3)','   ==> Step=', &
