@@ -383,8 +383,8 @@ subroutine coolfine1(ind_grid,ngrid,ilevel)
            end if
         end do
 
+        cooling_on(1:nleaf)=cooling
         if(cooling .and. delayed_cooling .and. .not. cooling_ism) then
-           cooling_on(1:nleaf)=.true.
            do i=1,nleaf
               if(uold(ind_leaf(i),idelay)/uold(ind_leaf(i),1) .gt. 1d-3) &
                    cooling_on(i)=.false.
@@ -497,7 +497,7 @@ subroutine coolfine1(ind_grid,ngrid,ilevel)
      if(.not. static) then
         ! Update gas momentum and kinetic energy:
         do i=1,nleaf
-           uold(ind_leaf(i),2:neul-1) = p_gas(:,i) /scale_d /scale_v
+           uold(ind_leaf(i),2:ndim+1) = p_gas(:,i) /scale_d /scale_v
         end do
         ! Energy update ==================================================
         ! Calculate NEW pressure from updated momentum
@@ -513,10 +513,6 @@ subroutine coolfine1(ind_grid,ngrid,ilevel)
            uold(ind_leaf(i),neul) = uold(ind_leaf(i),neul)           &
                                   - ekk(i) + ekk_new(i)
         end do
-        do i=1,nleaf
-           ekk(i)=ekk_new(i)
-        end do
-
 #if NGROUPS>0
         if(rt_vc) then ! Photon work: subtract from the IR ONLY radiation
            do i=1,nleaf
@@ -525,6 +521,9 @@ subroutine coolfine1(ind_grid,ngrid,ilevel)
            end do
         endif
 #endif
+        do i=1,nleaf
+           ekk(i)=ekk_new(i)
+        end do
         ! End energy update ==============================================
      endif ! if(.not. static)
 #endif
@@ -572,9 +571,13 @@ subroutine coolfine1(ind_grid,ngrid,ilevel)
         do i=1,nleaf
            uold(ind_leaf(i),neul) = T2min(i) + ekk(i) + err(i) + emag(i)
         end do
-     else if(cooling .or. neq_chem)then
+     else if(cooling)then
         do i=1,nleaf
            uold(ind_leaf(i),neul) = T2(i) + T2min(i) + ekk(i) + err(i) + emag(i)
+        end do
+     else if(neq_chem)then
+        do i=1,nleaf
+           uold(ind_leaf(i),neul) = T2(i) + ekk(i) + err(i) + emag(i)
         end do
      endif
 

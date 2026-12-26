@@ -261,7 +261,7 @@ subroutine cmpdt(uu,gg,dx,dt,ncell)
         do k = 1, ncell
            cc=half*(B2(k)/rho(k)+a2(k))
            BN=half*(uu(k,5+idim)+uu(k,nvar+idim))
-           cf=sqrt(cc+sqrt(cc**2-a2(k)*BN**2/rho(k)))
+           cf=sqrt(cc+sqrt(max(cc**2-a2(k)*BN**2/rho(k),zero)))
            ctot(k)=ctot(k)+abs(uu(k,idim+1))+cf
         end do
      end do

@@ -136,6 +136,7 @@ subroutine init_hydro
               write(*,*)'File hydro.tmp is not compatible'
               write(*,*)'Found   =',numbl2,' for level ',ilevel2
               write(*,*)'Expected=',ncache,' for level ',ilevel
+              call clean_stop
            end if
            if(ncache>0)then
               allocate(ind_grid(1:ncache))
@@ -202,10 +203,11 @@ subroutine init_hydro
 #if NVAR>NHYDRO+NENER
                  ! Read passive scalars if any
                  do ivar=nhydro+1+nener,max(nvar2,nvar)
-                    if(remap_pscalar(ivar-nhydro).gt.-1) read(ilun)xx
                     if(ivar.gt.nvar)then
-                       continue
+                       read(ilun)xx
+                       cycle
                     endif
+                    if(remap_pscalar(ivar-nhydro).gt.-1) read(ilun)xx
                     if(remap_pscalar(ivar-nhydro).gt.0)then
                        if (read_conservative) then
                           call scatter_conservative_to_uold(ind_grid, iskip, remap_pscalar(ivar-nhydro), xx, ncache)

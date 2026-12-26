@@ -839,7 +839,7 @@ subroutine compute_central(a,w,nn)
 
   do idim=1,ndim
      do i=1,nn
-        w(i,idim)=0.5d0*(a(i,2*idim)-a(i,2*idim-1))
+        w(i,idim)=0.25d0*(a(i,2*idim)-a(i,2*idim-1))
      end do
   end do
 

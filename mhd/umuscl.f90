@@ -214,7 +214,7 @@ SUBROUTINE  trace1d(q,qm,qp,dx,dt,ngrid)
   REAL(dp)::dtdx
   REAL(dp)::r, u, v, w, p, A, B, C
   REAL(dp)::drx, dux, dvx, dwx, dpx, dAx, dBx, dCx
-  REAL(dp)::sr0, su0=0, sv0=0, sw0=0, sp0, sA0, sB0, sC0
+  REAL(dp)::sr0, su0, sv0, sw0, sp0, sA0, sB0, sC0
 #if NENER>0
   real(dp),dimension(1:nener)::e, dex, se0
 #endif
@@ -269,6 +269,10 @@ SUBROUTINE  trace1d(q,qm,qp,dx,dt,ngrid)
               su0 = -u*dux-(dpx+B*dBx+C*dCx)/r
               sv0 = -u*dvx+(A*dBx)/r
               sw0 = -u*dwx+(A*dCx)/r
+              else
+              su0 = zero
+              sv0 = zero
+              sw0 = zero
               endif
               sp0 = -u*dpx-gamma*p*dux
               sB0 = -u*dBx+A*dvx-B*dux
@@ -385,7 +389,7 @@ SUBROUTINE trace2d(q,bf,dbf,qm,qp,qRT,qRB,qLT,qLB,dx,dy,dt,ngrid)
   REAL(dp)::ELL, ELR, ERL, ERR
   REAL(dp)::drx, dux, dvx, dwx, dpx, dBx, dCx
   REAL(dp)::dry, duy, dvy, dwy, dpy, dAy, dCy
-  REAL(dp)::sr0, su0=0, sv0=0, sw0=0, sp0, sC0
+  REAL(dp)::sr0, su0, sv0, sw0, sp0, sC0
   REAL(dp)::AL, AR, BL, BR
   REAL(dp)::dALy, dARy, dBLx, dBRx
   REAL(DP)::sAL0, sAR0, sBL0, sBR0
@@ -506,6 +510,10 @@ SUBROUTINE trace2d(q,bf,dbf,qm,qp,qRT,qRB,qLT,qLB,dx,dy,dt,ngrid)
               su0 = (-u*dux-(dpx+B*dBx+C*dCx)/r)*dtdx + (-v*duy+B*dAy/r)*dtdy
               sv0 = (-u*dvx+A*dBx/r)*dtdx + (-v*dvy-(dpy+A*dAy+C*dCy)/r)*dtdy
               sw0 = (-u*dwx+A*dCx/r)*dtdx + (-v*dwy+B*dCy/r)*dtdy
+              else
+              su0 = zero
+              sv0 = zero
+              sw0 = zero
               endif
               sp0 = (-u*dpx-dux*gamma*p)*dtdx + (-v*dpy-dvy*gamma*p)*dtdy
               sC0 = (-u*dCx-C*dux+A*dwx)*dtdx + (-v*dCy-C*dvy+B*dwy)*dtdy
@@ -727,7 +735,7 @@ SUBROUTINE trace3d(q,bf,dbf,qm,qp,qRT,qRB,qLT,qLB,dx,dy,dz,dt,ngrid)
   REAL(dp)::drx, dux, dvx, dwx, dpx, dBx, dCx
   REAL(dp)::dry, duy, dvy, dwy, dpy, dAy, dCy
   REAL(dp)::drz, duz, dvz, dwz, dpz, dAz, dBz
-  REAL(dp)::sr0, su0=0, sv0=0, sw0=0, sp0
+  REAL(dp)::sr0, su0, sv0, sw0, sp0
   REAL(dp)::AL, AR, BL, BR, CL, CR
   REAL(dp)::dALy, dARy, dALz, dARz
   REAL(dp)::dBLx, dBRx, dBLz, dBRz
@@ -897,6 +905,10 @@ SUBROUTINE trace3d(q,bf,dbf,qm,qp,qRT,qRB,qLT,qLB,dx,dy,dz,dt,ngrid)
               su0 = (-u*dux-(dpx+B*dBx+C*dCx)/r)*dtdx + (-v*duy+B*dAy/r)*dtdy + (-w*duz+C*dAz/r)*dtdz
               sv0 = (-u*dvx+A*dBx/r)*dtdx + (-v*dvy-(dpy+A*dAy+C*dCy)/r)*dtdy + (-w*dvz+C*dBz/r)*dtdz
               sw0 = (-u*dwx+A*dCx/r)*dtdx + (-v*dwy+B*dCy/r)*dtdy + (-w*dwz-(dpz+A*dAz+B*dBz)/r)*dtdz
+              else
+              su0 = zero
+              sv0 = zero
+              sw0 = zero
               endif
               sp0 = (-u*dpx-dux*gamma*p)*dtdx + (-v*dpy-dvy*gamma*p)*dtdy + (-w*dpz-dwz*gamma*p)*dtdz
 #if NENER>0

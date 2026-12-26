@@ -544,7 +544,7 @@ end do
      unew(ind_buffer2,ivar1)=unew(ind_buffer2,ivar1)-dflux
      unew(ind_buffer3,ivar4)=unew(ind_buffer3,ivar4)-dflux
      if(son(ind_buffer1)==0.and.son(ind_buffer2)==0.and.son(ind_buffer3)==0) then
-        unew(ind_buffer3,ivar3)=unew(ind_buffer3,ivar6)+dflux*0.5
+        unew(ind_buffer3,ivar6)=unew(ind_buffer3,ivar6)+dflux*0.5
         unew(ind_buffer1,ivar1)=unew(ind_buffer1,ivar1)+dflux*0.5
      endif
   end do
