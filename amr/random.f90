@@ -80,7 +80,7 @@ contains
        end do
     else
        call gaussdev(Seed,GaussNum)
-       GaussNum=GaussNum*sqrt(AverNum)-0.5d0+AverNum
+       GaussNum=GaussNum*sqrt(AverNum)+AverNum
        if(GaussNum<=0.0d0)GaussNum=0.0d0
        PoissNum=nint(GaussNum)
     endif

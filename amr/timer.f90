@@ -157,7 +157,7 @@ subroutine output_timer(write_file, filename)
 
      if (id_is_one) write (ilun,*) '--------------------------------------------------------------------'
      if (id_is_one) write (ilun,'(/a)') '     minimum       average       maximum' // &
-                  '  standard dev        std/av       %   rmn   rmx  TIMER'
+                  '  standard dev        std/av       %      rmn      rmx    TIMER'
      do i = 1,ntimer
         call MPI_GATHER(real(time(i),kind=8),1,MPI_REAL8,vtime,1,MPI_REAL8,0,MPI_COMM_WORLD,mpi_err)
         if (id_is_one) then
@@ -166,7 +166,7 @@ subroutine output_timer(write_file, filename)
               imn     = minloc(vtime,1)
               imx     = maxloc(vtime,1)
               rmstime = sqrt(sum((vtime - avtime)**2)/ncpu)
-              write (ilun,'(5(f12.3,2x),f6.1,2x,2i4,4x,a24)') &
+              write (ilun,'(5(f12.3,2x),f6.1,2x,2i8,4x,a24)') &
                  vtime(imn), avtime, vtime(imx), rmstime, rmstime/avtime, 100.*avtime/gtotal, imn, imx, labels(i)
            endif
         endif
