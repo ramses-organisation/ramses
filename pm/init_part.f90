@@ -763,6 +763,7 @@ contains
     end do
 
     ! Allocate communicator structures (emission)
+    jpart=npart
     if(emission_part(1)%nactive>0)then
        allocate(emission_part(1)%cpuid(emission_part(1)%nactive))
        allocate(emission_part(1)%nparts(emission_part(1)%nactive))
@@ -1590,7 +1591,10 @@ contains
           call MPI_BCAST(uu,nvector    ,MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,info)
           call MPI_BCAST(jpart,1       ,MPI_INTEGER         ,0,MPI_COMM_WORLD,info)
           call MPI_BCAST(header%npart,6,MPI_INTEGER         ,0,MPI_COMM_WORLD,info)
-          call cmp_cpumap(xx,cc,jpart)
+          do i=1,jpart
+             xx_dp(i,1:3)=xx(i,1:3)+boxlen/2.0D0-ic_center(1:3)
+          enddo
+          call cmp_cpumap(xx_dp,cc,jpart)
 #endif
           do i=1,jpart
 #ifndef WITHOUTMPI

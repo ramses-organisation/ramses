@@ -1307,7 +1307,9 @@ subroutine tsc_amr(ind_cell,ind_part,ind_grid_part,x0,ng,np,ilevel)
   end do
   do ind=1,threetondim
      do j=1,np
-        igrid(j,ind)=son(nbors_father_cells(ind_grid_part(j),kg(j,ind)))
+        if(.not.abandoned(j)) then
+           igrid(j,ind)=son(nbors_father_cells(ind_grid_part(j),kg(j,ind)))
+        end if
      end do
   end do
 

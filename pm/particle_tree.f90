@@ -941,8 +941,11 @@ subroutine virtual_tree_fine(ilevel)
 #ifdef OUTPUT_PARTICLE_POTENTIAL
   particle_data_width=particle_data_width+1
 #endif
-  ! DICE init for gas temperature
-  if(dice_init) particle_data_width=particle_data_width+2
+  ! DICE init for gas temperature (and optional maskp)
+  if(dice_init) then
+     particle_data_width=particle_data_width+1
+     if(allocated(maskp)) particle_data_width=particle_data_width+1
+  endif
 
   ! Allocate communication buffer in emission
   do icpu=1,ncpu
@@ -1474,7 +1477,7 @@ subroutine fill_comm(ind_part,ind_com,ind_list,np,ilevel,icpu)
 #endif
      end do
      current_property = current_property+1
-     if(cosmo) then
+     if(allocated(maskp)) then
        do i=1,np
 #ifdef LIGHT_MPI_COMM
           reception(icpu,ilevel)%pcomm%u(current_property,ind_com(i))=maskp(ind_part(i))
@@ -1690,7 +1693,7 @@ subroutine empty_comm(ind_com,np,ilevel,icpu)
 #endif
      end do
      current_property = current_property+1
-     if(cosmo) then
+     if(allocated(maskp)) then
        do i=1,np
 #ifdef LIGHT_MPI_COMM
          maskp(ind_part(i))=emission_part(ilevel)%u(current_property, offset_np+ind_com(i)-1)
